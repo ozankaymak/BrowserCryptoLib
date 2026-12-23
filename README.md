@@ -1,3 +1,7 @@
+## DiSPP experiment on this branch
+
+See the [five-scheme experiment](experiments/dispp/README.md) for installation, tests, timing boundaries and implementation choices. It runs separately from the TypeScript rewrite.
+
 # **IMPORTANT NOTE**
 
 This project is currently being rewritten in TypeScript. The README below is obsolete, and will soon be rewritten as well.

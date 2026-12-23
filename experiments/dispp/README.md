@@ -4,7 +4,7 @@ This Node.js research experiment implements the client, storage providers and lo
 
 ## Reproduce
 
-Use Node.js 20 or later. Start from a checkout with the repository's tracked `node_modules/big-integer` (1.6.51) present. Install the experiment dependencies in this directory only.
+Use Node.js 26.3.0 to match the recorded run. On this Mac, Node.js 20.19.4 passed the functional tests but aborted in native RSA key-generation cleanup during a full run. No measurements from the interrupted run are included. Start from a checkout with the repository's tracked `node_modules/big-integer` (1.6.51) present. Install the experiment dependencies in this directory only.
 
 ```sh
 cd experiments/dispp
@@ -42,3 +42,7 @@ Each of 12 warm-up rounds and 100 measured rounds contains all nine configuratio
 Client registration includes storage preparation. Client authentication is the within-trial sum of retrieval and the final client login step. Provider work and login-server work are recorded separately. Compare client costs with the distribution of work in mind. In particular, Acar generates two RSA key pairs on the client and Gu creates the OPAQUE file on the target. An end-to-end latency ranking cannot be inferred from these client timings.
 
 No outliers are removed. Each summary gives the arithmetic mean, median and nearest-rank 95th percentile. The tests include all minimum-size subsets for each threshold setting, the RFC enrollment and login messages and keys, local versus interactive signature and OPRF agreement, and end-to-end logins. Each measured trial also requires successful verification or matching derived inputs, export keys and session keys.
+
+## Figure data
+
+After verifying the results, run `python3 figure5.py <run-directory>` to emit PGFPlots coordinates and citations. It selects only 1-of-1 client medians and rounds once to two decimal places. Use the additional threshold rows for a separate comparison.
