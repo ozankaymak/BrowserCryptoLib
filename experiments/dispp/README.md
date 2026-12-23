@@ -4,9 +4,11 @@ This Node.js research experiment implements the client, storage providers and lo
 
 ## Recorded run
 
-[Client results](measurements/m3-max-node26/results.md) · [Raw timings](measurements/m3-max-node26/trials.csv) · [Summary](measurements/m3-max-node26/summary.csv) · [Source hashes and environment](measurements/m3-max-node26/environment.json) · [Figure series](measurements/m3-max-node26/series.tex)
+[Client results](measurements/m3-max-node26-hkdf/results.md) · [Raw timings](measurements/m3-max-node26-hkdf/trials.csv) · [Summary](measurements/m3-max-node26-hkdf/summary.csv) · [Source hashes and environment](measurements/m3-max-node26-hkdf/environment.json) · [One provider](measurements/m3-max-node26-hkdf/series.tex) · [Multiple providers](measurements/m3-max-node26-hkdf/thresholds.tex)
 
-The Apple M3 Max run used macOS 26.6.2 and Node.js 26.3.0. The measured code matches commit `44741c6`. To check this run, use `python3 verify.py measurements/m3-max-node26` in this directory. Recompute figure labels from the unrounded CSV to avoid double rounding.
+The Apple M3 Max run used macOS 26.6.2 and Node.js 26.3.0. The measured code matches commit `b58123d`. To check this run, use `python3 verify.py measurements/m3-max-node26-hkdf` in this directory. Recompute figure labels from the unrounded CSV to avoid double rounding.
+
+The [previous run](measurements/m3-max-node26/results.md) used the library’s password wrapper for Acar and tSPA. It charged 100,000 PBKDF2-SHA256 iterations per encrypted key or share even though these inputs were already cryptographic outputs. The new run uses HKDF-SHA512 for those inputs and remeasures all nine configurations. To verify the archived data with the original sources, run `python3 verify.py measurements/m3-max-node26` in a checkout of `3c5f2bd`.
 
 ## Reproduce
 
@@ -36,7 +38,8 @@ The common comparison uses exactly one provider. Here k counts required response
 
 ## Code and choices
 
-- The checked-in JavaScript module `../../BrowserCrpyoLib.js` provides the Acar login key generation, signing and verification, the AES-256-CTR wrappers for Acar and tSPA, and Shamir splitting and reconstruction for tSPA. A small change lets Node clients import its Web Crypto functions. Encryption uses PBKDF2-SHA256 with 100,000 iterations as in the library test and fresh 16-byte salts. This work is charged for each share. Shamir uses the Ristretto scalar field with fresh coefficients and weights for the actual participating indices.
+- The checked-in module `../../BrowserCrpyoLib.js` provides Acar login key generation, signing and verification, AES key import and Shamir splitting and reconstruction. Shamir uses the Ristretto scalar field with fresh coefficients and weights for the actual participating indices.
+- For Acar's login key and each tSPA share, `storage.mjs` derives a 256-bit key using HKDF-SHA512 from the SHA-512 digest of the blind signature and the OPRF output, respectively. It uses separate scheme labels, a fresh 16-byte salt and a fresh 16-byte counter for Web Crypto AES-256-CTR. Gu also uses HKDF-SHA512 for its site input. These choices are confined to the experiment. The library’s password-based encryption functions are unchanged.
 - The outer OPRFs share a Ristretto255/SHA-512 implementation across Jarecki, tSPA and Gu. Gu uses independent H1, H2 and H3 domains and a fresh common session identifier. This choice keeps the same group for the single-device and threshold flows. The OPAQUE-3DH implementation uses default key-based identities, site-bound context and Identity key stretching on the derived input. The fixture is [RFC 9807 Appendix C.1.1](https://www.rfc-editor.org/rfc/rfc9807.html#appendix-C.1.1), using the base OPRF from [RFC 9497](https://www.rfc-editor.org/rfc/rfc9497.html).
 - Acar and Bicakci share a deterministic blind RSA implementation with dedicated 2048-bit keys, SHAKE256 full-domain message encoding, fresh masks and signature verification. Bicakci uses a 24-character base64url site password derived from SHA-512. The Acar measurement uses the original challenge-only signature. The alternative site-bound signature in the framework is a different variant.
 - All exchange steps use local synthetic data. There is no network, user interface, database, protocol transport, persistent key storage or deployment hardening. Secure initialization and any protected channels are modeled by direct message delivery. The experiment does not evaluate channel security.
@@ -53,4 +56,4 @@ No outliers are removed. Each summary gives the arithmetic mean, median and near
 
 After verifying the results, run `python3 figure5.py <run-directory>` to emit PGFPlots coordinates and citations. This produces panel (a) for all five schemes with one provider. Add the --thresholds option for panel (b), which compares tSPA and Gu at 2 of 5 and 5 of 10. Both panels use the same vertical scale. Each label is rounded once from the unrounded client median.
 
-For a standalone review preview, run `xelatex figure.tex` inside `measurements/m3-max-node26/` with Times New Roman and PGFPlots available. The plot reads series.tex and thresholds.tex directly. Citation numbers in that preview correspond to the current journal draft.
+For a standalone review preview, run `xelatex figure.tex` inside `measurements/m3-max-node26-hkdf/` with Times New Roman and PGFPlots available. The plot reads series.tex and thresholds.tex directly. Citation numbers in that preview correspond to the current journal draft.

@@ -1,0 +1,36 @@
+\begingroup
+\fontspec{Times New Roman}\fontsize{9pt}{10pt}\selectfont
+\begin{tikzpicture}
+\pgfplotsset{journal times/.style={
+  ybar=1.8pt,bar width=8pt,scale only axis,width=192pt,height=105pt,
+  ymin=0,ymax=73,ytick={0,15,30,45,60},
+  yticklabel={\pgfmathprintnumber[assume math mode=true]{\tick}},
+  axis lines=left,clip=false,xtick=data,xtick align=inside,xtick style={draw=none},ymajorgrids=true,
+  axis line style={line width=.6pt},tick style={line width=.55pt},
+  grid style={line width=.55pt},every axis plot/.append style={line width=.55pt},
+  nodes near coords={\pgfmathprintnumber[assume math mode=true,fixed,precision=2,fixed zerofill]{\pgfplotspointmeta}},
+  point meta=y,nodes near coords style={font=\fontsize{8pt}{9pt}\selectfont,rotate=90,anchor=west,fill=white,inner sep=1.3pt}
+}}
+\begin{axis}[journal times,at={(0pt,0pt)},anchor=south west,
+  ylabel={Computation time (ms)},symbolic x coords={Registration,Authentication},
+  enlarge x limits=.5,xticklabels={,},
+  legend style={font=\fontsize{8.5pt}{10pt}\selectfont,at={(1.07,1.045)},anchor=south,
+    legend columns=5,draw=none,/tikz/every even column/.append style={column sep=11pt}},
+  legend image code/.code={\draw[#1,sharp plot,line width=.55pt] (0pt,-2pt) rectangle (8pt,4pt);}
+]
+\input{series.tex}
+\end{axis}
+\begin{axis}[journal times,at={(216pt,0pt)},anchor=south west,
+  cycle list shift=3,enlarge x limits=.166667,
+  symbolic x coords={Registration2,Registration5,Authentication2,Authentication5},
+  xticklabels={2 of 5,5 of 10,2 of 5,5 of 10},xticklabel style={font=\fontsize{8pt}{9pt}\selectfont}
+]
+\input{thresholds.tex}
+\end{axis}
+\node at (48pt,-18pt) {Registration};
+\node at (144pt,-18pt) {Authentication};
+\node at (264pt,-18pt) {Registration};
+\node at (360pt,-18pt) {Authentication};
+\node at (96pt,-31pt) {\textbf{(a)} One storage provider};
+\node at (312pt,-31pt) {\textbf{(b)} Multiple storage providers};
+\end{tikzpicture}\endgroup
