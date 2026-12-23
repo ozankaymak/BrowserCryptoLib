@@ -1,0 +1,44 @@
+# DiSPP comparison
+
+This Node.js research experiment implements the client, storage providers and login server in one process. It adds the complete protocol flows to the individual operations available in the original library. It does not depend on the unfinished TypeScript public interface. The base revision is `0bef1d7a958d0f5106e35a0a73ab566679084fcb`. The original evaluation's runner and raw data were unavailable, so treat these results as new measurements.
+
+## Reproduce
+
+Use Node.js 20 or later. Start from a checkout with the repository's tracked `node_modules/big-integer` (1.6.51) present. Install the experiment dependencies in this directory only.
+
+```sh
+cd experiments/dispp
+npm ci --ignore-scripts --no-audit --no-fund
+npm run bench
+```
+
+Use `npm test` to run just the correctness checks. A full run first executes the same checks, then writes a new timestamped directory under `results/`. The output includes per-trial times, summary statistics, a readable table and environment metadata with hashes for the measured source. No passwords, private keys or session keys are written. To cross-check a run with Python 3, pass the timestamped directory to `python3 verify.py` from this directory.
+
+## Profiles
+
+The entry point for a single trial is `comparison.mjs`. Names designate the protocol flows with the specific choices below. Timings are implementation-dependent. This code is for synthetic functional and performance tests only. It supplies no live authentication service or production security assurance.
+
+| Scheme | Client registration | Client authentication |
+|---|---|---|
+| [Acar et al., §4.1](https://eprint.iacr.org/2013/167.pdf) | Generate separate RSA-2048 blind signing and login signing keys. Compute a local signature, encrypt the PKCS#8 login key and derive the account identifier. | Derive the identifier, run blind signing with the cloud provider, decrypt and import the login key, and sign the server challenge with RSASSA-PKCS1-v1_5/SHA-256. |
+| Jarecki et al. | Run a blinded OPRF with the device, then enroll using the OPRF output as the OPAQUE input. | Repeat the device OPRF, then perform OPAQUE login. The device generates and holds its key. |
+| [Bicakci et al., §6.2](https://carleton.ca/scs/wp-content/uploads/TR-11-07.pdf) | Obtain a deterministic salt by blind signing the username and password input with the provider. Derive the site password. | Repeat retrieval with an empty cache and derive the site password again. The signature server owns its key. This measures the secondary-device case. |
+| [İşler and Küpçü, tSPA](https://eprint.iacr.org/2018/977.pdf) | Generate a random scalar, split with Shamir, encrypt each share under an independent OPRF-derived value and hash the secret with the server name. | Perform one OPRF and one decryption per participating provider, reconstruct from the actual participant indices, and compute the site hash. |
+| [Gu et al., Figure 9](https://eprint.iacr.org/2024/1455.pdf#page=28) | Generate both 3HashTDH polynomials and encode shares. Evaluate the OPRF locally and derive the site input using HKDF-SHA512. The target performs both sides of OPAQUE registration locally after receiving the input. | Blind once, interpolate the responses and unblind, derive the site input, and perform OPAQUE login. The user does not reconstruct the key. |
+
+The common comparison uses exactly one provider. Here k counts required responses, so Gu's t equals k − 1. A 1-of-1 Gu run has t = 0 and gives no threshold redundancy. The experiment separately evaluates tSPA and Gu with 2 of 5 and 5 of 10. The additional settings use the same implementations as the baseline.
+
+## Code and choices
+
+- The checked-in JavaScript module `../../BrowserCrpyoLib.js` provides the Acar login key generation, signing and verification, the AES-256-CTR wrappers for Acar and tSPA, and Shamir splitting and reconstruction for tSPA. A small change lets Node clients import its Web Crypto functions. Encryption uses PBKDF2-SHA256 with 100,000 iterations as in the library test and fresh 16-byte salts. This work is charged for each share. Shamir uses the Ristretto scalar field with fresh coefficients and weights for the actual participating indices.
+- The outer OPRFs share a Ristretto255/SHA-512 implementation across Jarecki, tSPA and Gu. Gu uses independent H1, H2 and H3 domains and a fresh common session identifier. This choice keeps the same group for the single-device and threshold flows. The OPAQUE-3DH implementation uses default key-based identities, site-bound context and Identity key stretching on the derived input. The fixture is [RFC 9807 Appendix C.1.1](https://www.rfc-editor.org/rfc/rfc9807.html#appendix-C.1.1), using the base OPRF from [RFC 9497](https://www.rfc-editor.org/rfc/rfc9497.html).
+- Acar and Bicakci share a deterministic blind RSA implementation with dedicated 2048-bit keys, SHAKE256 full-domain message encoding, fresh masks and signature verification. Bicakci uses a 24-character base64url site password derived from SHA-512. The Acar measurement uses the original challenge-only signature. The alternative site-bound signature in the framework is a different variant.
+- All exchange steps use local synthetic data. There is no network, user interface, database, protocol transport, persistent key storage or deployment hardening. Secure initialization and any protected channels are modeled by direct message delivery. The experiment does not evaluate channel security.
+
+## Measurement
+
+Each of 12 warm-up rounds and 100 measured rounds contains all nine configurations. The order rotates each round, along with the starting provider index. Each trial has a new random 16-byte input, new registration, fresh keys and one successful login. The clock is performance.now(). Each timed asynchronous client operation includes scheduling until it resolves. Key setup for the OPAQUE target, input creation, session ID selection, choice of participants and independent assertions are outside client timing. Provider operations are sequential.
+
+Client registration includes storage preparation. Client authentication is the within-trial sum of retrieval and the final client login step. Provider work and login-server work are recorded separately. Compare client costs with the distribution of work in mind. In particular, Acar generates two RSA key pairs on the client and Gu creates the OPAQUE file on the target. An end-to-end latency ranking cannot be inferred from these client timings.
+
+No outliers are removed. Each summary gives the arithmetic mean, median and nearest-rank 95th percentile. The tests include all minimum-size subsets for each threshold setting, the RFC enrollment and login messages and keys, local versus interactive signature and OPRF agreement, and end-to-end logins. Each measured trial also requires successful verification or matching derived inputs, export keys and session keys.
