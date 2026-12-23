@@ -1,0 +1,23 @@
+% Standalone design preview for reviewing the measured values.
+\documentclass{article}
+\usepackage[no-math]{fontspec}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\pagestyle{empty}
+% These numbers follow the anonymous manuscript's bibliography.
+\bibcite{SPA}{10}
+\bibcite{bicakci}{12}
+\bibcite{depake}{13}
+\bibcite{icsler2017threshold}{14}
+\bibcite{gu2024atpake}{15}
+\newsavebox{\chartbox}
+\begin{document}
+\let\plaincite\cite
+\renewcommand{\cite}[1]{{\color{blue}\plaincite{#1}}}
+\sbox{\chartbox}{\input{computation-times-plot.tex}\unskip}
+\setlength{\paperwidth}{\dimexpr\wd\chartbox+2pt\relax}
+\setlength{\paperheight}{\dimexpr\ht\chartbox+\dp\chartbox+2pt\relax}
+\hoffset=\dimexpr-1in+1pt\relax
+\voffset=\dimexpr-1in+1pt\relax
+\shipout\vbox{\special{papersize=\the\paperwidth,\the\paperheight}\box\chartbox}
+\end{document}

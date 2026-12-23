@@ -1,0 +1,20 @@
+\begingroup
+\fontspec{Times New Roman}\fontsize{9pt}{10pt}\selectfont
+\begin{tikzpicture}
+\begin{axis}[ybar,width=10.3cm,height=5cm,bar width=7pt,
+  yticklabel={\pgfmathprintnumber[assume math mode=true]{\tick}},
+  axis line style={line width=.6pt}, tick style={line width=.55pt},
+  grid style={line width=.55pt},every axis plot/.append style={line width=.55pt},
+  ymin=0,ymax=82,ytick={0,20,40,60,80},enlarge y limits=0,axis lines=left,clip=false,
+  ylabel={Computation time (ms)},
+  symbolic x coords={Registration,Authentication},
+  xtick=data,xtick align=inside,ymajorgrids=true,
+  legend style={line width=.55pt,font=\fontsize{8pt}{9pt}\selectfont,at={(0.663,0.54)},anchor=south,legend columns=2,legend cell align=left},
+  enlarge x limits=0.2,
+  nodes near coords={\pgfmathprintnumber[assume math mode=true,fixed,precision=2,fixed zerofill]{\pgfplotspointmeta}},point meta=y,
+  nodes near coords style={font=\fontsize{8pt}{9pt}\selectfont,rotate=90,anchor=west,fill=white,inner sep=1.4pt},
+  every node near coord/.append style={/pgf/number format/.cd,fixed,precision=2},
+]
+\input{series.tex}
+\end{axis}
+\end{tikzpicture}\endgroup

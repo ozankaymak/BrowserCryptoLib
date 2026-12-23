@@ -52,3 +52,5 @@ No outliers are removed. Each summary gives the arithmetic mean, median and near
 ## Figure data
 
 After verifying the results, run `python3 figure5.py <run-directory>` to emit PGFPlots coordinates and citations. It selects only 1-of-1 client medians and rounds once to two decimal places. Use the additional threshold rows for a separate comparison.
+
+For a standalone review preview, run `xelatex figure.tex` inside `measurements/m3-max-node26/` with Times New Roman and PGFPlots available. The plot reads `series.tex` directly. Citation numbers in that preview correspond to the current journal draft.
