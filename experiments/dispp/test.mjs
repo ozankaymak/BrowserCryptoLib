@@ -97,3 +97,25 @@ for (const [k,n] of [[1,1],[2,5],[5,10]]) {
     assert.throws(()=>combine(parts.slice(0,k-1),k,n),/distinct/);
   });
 }
+
+import {seal,open} from './storage.mjs';
+import {createDecipheriv,webcrypto} from 'node:crypto';
+
+test('Acar and tSPA storage keys match independent Web Crypto HKDF and AES-CTR',async()=>{
+  const input=randomBytes(64);
+  const seed=await webcrypto.subtle.importKey('raw',input,'HKDF',false,['deriveBits']);
+  for (const [scheme,purpose] of [['Acar','login-key'],['tSPA','share']]) {
+    const text=randomBytes(scheme==='Acar'?1200:32).toString('hex');
+    const encoded=await seal(scheme,text,input);
+    const [cipher,counter,salt]=encoded;
+    const info=Buffer.from('DiSPP/'+scheme+'/'+purpose+'/AES-256-CTR');
+    const raw=await webcrypto.subtle.deriveBits({name:'HKDF',hash:'SHA-512',salt,info},seed,256);
+    const dec=createDecipheriv('aes-256-ctr',Buffer.from(raw),counter);
+    assert.equal(Buffer.concat([dec.update(Buffer.from(cipher)),dec.final()]).toString(),text);
+    assert.equal(await open(scheme,encoded,input),text);
+    const again=await seal(scheme,text,input);
+    assert.notDeepEqual(again[1],counter);
+    assert.notDeepEqual(again[2],salt);
+  }
+  await assert.rejects(seal('tSPA','example',randomBytes(16)),/protocol output/);
+});

@@ -1,5 +1,6 @@
 // Use BrowserCryptoLib's Shamir functions over the same scalar field as
 // the outer OPRF. Feed explicit interpolation weights for rotated subsets.
+import {hkdfSync,randomBytes,webcrypto} from 'node:crypto';
 import bcl from '../../BrowserCrpyoLib.js';
 import {order,scalar} from './group.mjs';
 import {weight} from './retrieval.mjs';
@@ -21,6 +22,27 @@ export function combine(shares,k,n) {
   ]);
   return BigInt(bcl.shamirCombineShares(points,field).toString(10));
 }
-export const seal=(text,key)=>bcl.encrypt(text,key.toString('hex'),'SHA-256',100000,16);
-export const open=([cipher,counter,salt],key)=>
-  bcl.decrypt(cipher,key.toString('hex'),'SHA-256',100000,salt,counter);
+// Both inputs are 64-byte cryptographic outputs. This interface is only
+// for the in-process experiment, never for a user's raw password.
+export const storageKdf='HKDF-SHA512';
+const keyLabels={
+  Acar:Buffer.from('DiSPP/Acar/login-key/AES-256-CTR'),
+  tSPA:Buffer.from('DiSPP/tSPA/share/AES-256-CTR')
+};
+function deriveStorageKey(scheme,material,salt) {
+  if (!Object.hasOwn(keyLabels,scheme) || !Buffer.isBuffer(material) || material.length!==64)
+    throw Error('Expected a scheme and a 64-byte protocol output');
+  return bcl.importKey(hkdfSync('sha512',material,salt,keyLabels[scheme],32));
+}
+export async function seal(scheme,text,material) {
+  const salt=randomBytes(16), counter=randomBytes(16);
+  const key=await deriveStorageKey(scheme,material,salt);
+  const cipher=await webcrypto.subtle.encrypt({name:'AES-CTR',length:64,counter},
+    key,new TextEncoder().encode(text));
+  return [cipher,counter,salt];
+}
+export async function open(scheme,[cipher,counter,salt],material) {
+  const key=await deriveStorageKey(scheme,material,salt);
+  const bytes=await webcrypto.subtle.decrypt({name:'AES-CTR',length:64,counter},key,cipher);
+  return new TextDecoder().decode(bytes);
+}

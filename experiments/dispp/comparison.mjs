@@ -53,7 +53,7 @@ async function acar(password,time) {
     const pair=blind.keyPair();
     const sig=blind.localSignature(pair,password);
     const privateKey=await webcrypto.subtle.exportKey('pkcs8',login.privateKey);
-    const encrypted=await seal(Buffer.from(privateKey).toString('base64'),hash(sig));
+    const encrypted=await seal('Acar',Buffer.from(privateKey).toString('base64'),hash(sig));
     return {svk:login.publicKey,provider:{pair,encrypted,id:identifier()}};
   });
   const target=time('target_registration',()=>({user,svk:init.svk}));
@@ -63,7 +63,7 @@ async function acar(password,time) {
   assert.equal(id,provider.id);
   const sig=retrieveSignature(provider.pair,password,time);
   const privateKey=await time('client_retrieval',async()=>{
-    const str=await open(provider.encrypted,hash(sig));
+    const str=await open('Acar',provider.encrypted,hash(sig));
     return webcrypto.subtle.importKey('pkcs8',Buffer.from(str,'base64'),
       {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
   });
@@ -90,7 +90,7 @@ async function tspa(password,k,n,offset,time) {
     const providers=[];
     for(const {i,value} of split(rnd,k,n)) {
       const key=ret.deviceKey();
-      const encoded=await seal(value,ret.localOutput(key,password));
+      const encoded=await seal('tSPA',value,ret.localOutput(key,password));
       providers.push({i,key,encoded});
     }
     return {providers,pwd:siteHash(rnd)};
@@ -106,7 +106,7 @@ async function tspa(password,k,n,offset,time) {
     }));
     shares.push(await time('client_retrieval',async()=>{
       const key=ret.deviceFinish(password,r,b);
-      return {i,value:await open(encoded,key)};
+      return {i,value:await open('tSPA',encoded,key)};
     }));
   }
   const rnd=time('client_retrieval',()=>combine(shares,k,n));

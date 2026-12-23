@@ -3,13 +3,15 @@ import {mkdirSync, readFileSync, writeFileSync, readdirSync} from 'node:fs';
 import os from 'node:os';
 import {configurations,runTrial} from './comparison.mjs';
 
+import {storageKdf} from './storage.mjs';
+
 const rounds=100, warmup=12;
 const started=new Date().toISOString();
 const path='results/'+started.replaceAll(':','-');
 const digest=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const files=readdirSync('.').filter(f=>/\.(json|mjs)$/.test(f)).sort();
 files.push('../../BrowserCrpyoLib.js','../../node_modules/big-integer/BigInteger.js');
-const env={started, cpu:os.cpus()[0].model, logicalCpus:os.cpus().length,
+const env={started,storageKdf, cpu:os.cpus()[0].model, logicalCpus:os.cpus().length,
   memoryBytes:os.totalmem(), system:os.version(), platform:os.platform(), arch:os.arch(),
   versions:process.versions, warmup, rounds, sourceSHA256:Object.fromEntries(files.map(f=>[f,digest(f)]))};
 const samples=[];
@@ -32,7 +34,7 @@ save('trials.csv',[columns.map(k=>metrics.includes(k)?k+'_ms':k).join(','),
 const summary=['scheme,k,n,metric,trials,mean_ms,median_ms,p95_ms'];
 const report=['# Client computation times','',
   'Medians in milliseconds across '+rounds+' trials per configuration, following '+warmup+' warm-ups. '+
-  env.cpu+', Node '+process.version+'. Authentication includes retrieval and the login step.','',
+  env.cpu+', Node '+process.version+'. Acar and tSPA use '+storageKdf+' for storage keys. Authentication includes retrieval and the login step.','',
   '| Scheme | Providers | Registration | Retrieval | Login step | Authentication | Authentication p95 |',
   '|---|---:|---:|---:|---:|---:|---:|'];
 for (const {scheme,k,n} of configurations) {
@@ -52,7 +54,7 @@ for (const {scheme,k,n} of configurations) {
     med('authentication'),stats.client_authentication.p95.toFixed(3)].join(' | ')+' |');
 }
 report.push('','Each total is computed within a trial before taking the median. Component medians may therefore differ from the total when added.',
-  '', 'Gu 1 of 1 is a boundary case. Gu delegates password-file creation to the target during registration. See the README for timing boundaries and limitations.','');
+  '', 'Gu 1 of 1 is a boundary case. Gu delegates password-file creation to the target during registration. See the README for timing boundaries and limitations.');
 save('summary.csv',summary.join('\n')+'\n');
 save('results.md',report.join('\n'));
 console.log(path+'\n'+report.join('\n'));
