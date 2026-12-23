@@ -51,6 +51,6 @@ No outliers are removed. Each summary gives the arithmetic mean, median and near
 
 ## Figure data
 
-After verifying the results, run `python3 figure5.py <run-directory>` to emit PGFPlots coordinates and citations. It selects only 1-of-1 client medians and rounds once to two decimal places. Use the additional threshold rows for a separate comparison.
+After verifying the results, run `python3 figure5.py <run-directory>` to emit PGFPlots coordinates and citations. This produces panel (a) for all five schemes with one provider. Add the --thresholds option for panel (b), which compares tSPA and Gu at 2 of 5 and 5 of 10. Both panels use the same vertical scale. Each label is rounded once from the unrounded client median.
 
-For a standalone review preview, run `xelatex figure.tex` inside `measurements/m3-max-node26/` with Times New Roman and PGFPlots available. The plot reads `series.tex` directly. Citation numbers in that preview correspond to the current journal draft.
+For a standalone review preview, run `xelatex figure.tex` inside `measurements/m3-max-node26/` with Times New Roman and PGFPlots available. The plot reads series.tex and thresholds.tex directly. Citation numbers in that preview correspond to the current journal draft.
