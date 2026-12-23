@@ -2,6 +2,12 @@
 
 This Node.js research experiment implements the client, storage providers and login server in one process. It adds the complete protocol flows to the individual operations available in the original library. It does not depend on the unfinished TypeScript public interface. The base revision is `0bef1d7a958d0f5106e35a0a73ab566679084fcb`. The original evaluation's runner and raw data were unavailable, so treat these results as new measurements.
 
+## Recorded run
+
+[Client results](measurements/m3-max-node26/results.md) · [Raw timings](measurements/m3-max-node26/trials.csv) · [Summary](measurements/m3-max-node26/summary.csv) · [Source hashes and environment](measurements/m3-max-node26/environment.json) · [Figure series](measurements/m3-max-node26/series.tex)
+
+The Apple M3 Max run used macOS 26.6.2 and Node.js 26.3.0. The measured code matches commit `44741c6`. To check this run, use `python3 verify.py measurements/m3-max-node26` in this directory. Recompute figure labels from the unrounded CSV to avoid double rounding.
+
 ## Reproduce
 
 Use Node.js 26.3.0 to match the recorded run. On this Mac, Node.js 20.19.4 passed the functional tests but aborted in native RSA key-generation cleanup during a full run. No measurements from the interrupted run are included. Start from a checkout with the repository's tracked `node_modules/big-integer` (1.6.51) present. Install the experiment dependencies in this directory only.
