@@ -1466,8 +1466,8 @@ function exportToCSV(map, filename, append=false) {
 
 function importCrypto() {
   let Crypto;
-  if (typeof require !== 'undefined' && require.main === module) {
-    Crypto = require('crypto');
+  if (typeof self === 'undefined') {
+    Crypto = require('crypto').webcrypto;
   } else {
     Crypto = self.crypto;
   }
